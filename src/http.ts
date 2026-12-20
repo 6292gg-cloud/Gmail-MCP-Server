@@ -104,6 +104,13 @@ async function start() {
       sendJson(res, 401, { error: 'unauthorized' });
       return;
     }
+    // No listening stream: every request gets its own server, so nothing could ever be written to one. Held open
+    // and silent, it made each client time out every 300 s and re-dial the server (2026-12-20).
+    if (req.method === 'GET') {
+      res.writeHead(405, { allow: 'POST' });
+      res.end();
+      return;
+    }
 
     let parsed: unknown;
     try {
